@@ -10,6 +10,8 @@ import (
 	"github.com/fireflycore/gormx/tx"
 	"gorm.io/gorm"
 	"gorm.io/gorm/clause"
+
+	"github.com/fireflycore/go-transaction/entity"
 )
 
 // TableName 为参与方本地阶段仲裁表名。
@@ -114,77 +116,7 @@ type BranchKey struct {
 	BranchId string
 }
 
-// pgBranchModel 为 sys_tx_participant_branch 表的 GORM 持久化模型。
-type pgBranchModel struct {
-	// TransactionId 为全局事务唯一标识（复合主键之一）。
-	TransactionId string `gorm:"column:transaction_id;primaryKey"`
-	// ParticipantName 为参与方逻辑处理器名称（复合主键之一）。
-	ParticipantName string `gorm:"column:participant_name;primaryKey"`
-	// BranchId 为事务内分支唯一标识（复合主键之一）。
-	BranchId string `gorm:"column:branch_id;primaryKey"`
-	// ParticipantVersion 为参与方处理器版本号。
-	ParticipantVersion string `gorm:"column:participant_version"`
-	// Mode 为事务模式字符串（SAGA / TCC）。
-	Mode string `gorm:"column:mode"`
-	// EmptyCleanupRecorded 为空补偿或空取消标记。
-	EmptyCleanupRecorded bool `gorm:"column:empty_cleanup_recorded"`
-	// ForwardStatus 为正向阶段已提交状态。
-	ForwardStatus string `gorm:"column:forward_status"`
-	// ForwardInputDigest 为正向阶段入参 SHA-256 摘要。
-	ForwardInputDigest string `gorm:"column:forward_input_digest"`
-	// ForwardRejectionCode 为正向确定性拒绝码。
-	ForwardRejectionCode string `gorm:"column:forward_rejection_code"`
-	// ForwardRejectionMessage 为正向确定性拒绝说明。
-	ForwardRejectionMessage string `gorm:"column:forward_rejection_msg"`
-	// ForwardOutputTypeId 为正向输出 载荷的稳定类型标识。
-	ForwardOutputTypeId string `gorm:"column:forward_output_type_url"`
-	// ForwardOutputSchemaVersion 为正向输出载荷版本号。
-	ForwardOutputSchemaVersion string `gorm:"column:forward_output_schema"`
-	// ForwardOutputBytes 为正向输出 已编码字节。
-	ForwardOutputBytes []byte `gorm:"column:forward_output_bytes"`
-	// ForwardCommittedAt 为正向阶段提交时间。
-	ForwardCommittedAt *time.Time `gorm:"column:forward_committed_at"`
-	// ConfirmStatus 为二阶段确认已提交状态。
-	ConfirmStatus string `gorm:"column:confirm_status"`
-	// ConfirmInputDigest 为确认阶段入参 SHA-256 摘要。
-	ConfirmInputDigest string `gorm:"column:confirm_input_digest"`
-	// ConfirmRejectionCode 为确认阶段拒绝码。
-	ConfirmRejectionCode string `gorm:"column:confirm_rejection_code"`
-	// ConfirmRejectionMessage 为确认阶段拒绝说明。
-	ConfirmRejectionMessage string `gorm:"column:confirm_rejection_msg"`
-	// ConfirmOutputTypeId 为确认输出 载荷的稳定类型标识。
-	ConfirmOutputTypeId string `gorm:"column:confirm_output_type_url"`
-	// ConfirmOutputSchemaVersion 为确认输出载荷版本号。
-	ConfirmOutputSchemaVersion string `gorm:"column:confirm_output_schema"`
-	// ConfirmOutputBytes 为确认输出 已编码字节。
-	ConfirmOutputBytes []byte `gorm:"column:confirm_output_bytes"`
-	// ConfirmCommittedAt 为确认阶段提交时间。
-	ConfirmCommittedAt *time.Time `gorm:"column:confirm_committed_at"`
-	// ReverseStatus 为逆向阶段已提交状态。
-	ReverseStatus string `gorm:"column:reverse_status"`
-	// ReverseInputDigest 为逆向阶段入参 SHA-256 摘要。
-	ReverseInputDigest string `gorm:"column:reverse_input_digest"`
-	// ReverseRejectionCode 为逆向阶段拒绝码。
-	ReverseRejectionCode string `gorm:"column:reverse_rejection_code"`
-	// ReverseRejectionMessage 为逆向阶段拒绝说明。
-	ReverseRejectionMessage string `gorm:"column:reverse_rejection_msg"`
-	// ReverseOutputTypeId 为逆向输出 载荷的稳定类型标识。
-	ReverseOutputTypeId string `gorm:"column:reverse_output_type_url"`
-	// ReverseOutputSchemaVersion 为逆向输出载荷版本号。
-	ReverseOutputSchemaVersion string `gorm:"column:reverse_output_schema"`
-	// ReverseOutputBytes 为逆向输出 已编码字节。
-	ReverseOutputBytes []byte `gorm:"column:reverse_output_bytes"`
-	// ReverseCommittedAt 为逆向阶段提交时间。
-	ReverseCommittedAt *time.Time `gorm:"column:reverse_committed_at"`
-	// CreatedAt 为记录创建时间。
-	CreatedAt time.Time `gorm:"column:created_at"`
-	// UpdatedAt 为记录最近更新时间。
-	UpdatedAt time.Time `gorm:"column:updated_at"`
-}
-
-func (pgBranchModel) TableName() string { return TableName }
-
-func (m pgBranchModel) toRecord() *BranchRecord {
+func branchRecordFromModel(m entity.Branch) *BranchRecord {
 	return &BranchRecord{
 		TransactionId:        m.TransactionId,
 		ParticipantName:      m.ParticipantName,
@@ -227,8 +159,8 @@ func (m pgBranchModel) toRecord() *BranchRecord {
 	}
 }
 
-func modelFromRecord(r *BranchRecord) *pgBranchModel {
-	return &pgBranchModel{
+func modelFromRecord(r *BranchRecord) *entity.Branch {
+	return &entity.Branch{
 		TransactionId:              r.TransactionId,
 		ParticipantName:            r.ParticipantName,
 		BranchId:                   r.BranchId,
@@ -284,7 +216,7 @@ func (s *PGStore) EnsureAndLockInTx(
 		return nil, err
 	}
 	now = now.UTC()
-	seed := &pgBranchModel{
+	seed := &entity.Branch{
 		TransactionId:      key.TransactionId,
 		ParticipantName:    key.ParticipantName,
 		BranchId:           key.BranchId,
@@ -305,14 +237,14 @@ func (s *PGStore) EnsureAndLockInTx(
 		return nil, fmt.Errorf("%w: seed participant branch: %v", transaction.ErrRetryableFailure, err)
 	}
 
-	var locked pgBranchModel
+	var locked entity.Branch
 	if err := txDB.Clauses(clause.Locking{Strength: "UPDATE"}).
 		Where("transaction_id = ? AND participant_name = ? AND branch_id = ?",
 			key.TransactionId, key.ParticipantName, key.BranchId).
 		First(&locked).Error; err != nil {
 		return nil, fmt.Errorf("%w: lock participant branch: %v", transaction.ErrRetryableFailure, err)
 	}
-	return locked.toRecord(), nil
+	return branchRecordFromModel(locked), nil
 }
 
 func (s *PGStore) SaveInTx(txCtx context.Context, txMgr tx.DBProvider, rec *BranchRecord) error {
@@ -332,7 +264,7 @@ func (s *PGStore) GetReadOnly(ctx context.Context, txMgr tx.DBProvider, key Bran
 	if err != nil {
 		return nil, false, err
 	}
-	var row pgBranchModel
+	var row entity.Branch
 	err = db.Where("transaction_id = ? AND participant_name = ? AND branch_id = ?",
 		key.TransactionId, key.ParticipantName, key.BranchId).
 		First(&row).Error
@@ -342,5 +274,5 @@ func (s *PGStore) GetReadOnly(ctx context.Context, txMgr tx.DBProvider, key Bran
 		}
 		return nil, false, fmt.Errorf("%w: query participant branch: %v", transaction.ErrRetryableFailure, err)
 	}
-	return row.toRecord(), true, nil
+	return branchRecordFromModel(row), true, nil
 }

@@ -9,9 +9,22 @@ Firefly 分布式事务基础库，提供顺序 Saga/TCC 的通用协调器端�
 - 根包：`Coordinator`（提交、查询、取消、分页）、`Participant`（执行与查证）、`PayloadCodec`（业务类型标识与确定性编解码）、普通 Go 请求/结果、领域错误和不可变注册表。
 - `client/`：通过 `client.New(coordinator)` 注入端口，提供 `SubmitSaga`、`SubmitTCC`、`Get`、`GetByRequestId`、`Cancel`、`List`、`Wait`。一次提交先复制载荷快照，再沿相同 request ID、截止时间和字节重试。
 - `participant/`：`NewExecutor(registry)` 构造本地执行器，实现 `Participant`，通过 `PGStore`、`InRootTx` 与 `InSavePoint` 仲裁幂等、空清理、阶段互斥和拒绝回滚。执行器返回已提交领域结果，不注册 RPC。
-- `migrations/`：参与方 PostgreSQL baseline 与显式 `Apply` / `VerifyApplied`。普通构造不迁移数据库。
+- `entity/`：参与方本地仲裁实体 `Branch` 及统一 `Models()` 注册入口；复合主键、查询索引、阶段状态和 Confirm/Cancel 互斥约束由实体标签声明。
 
 ## 业务接入
+
+应用数据层将参与方实体与业务实体合并后，一次注册到 gormx：
+
+```go
+import transactionEntity "github.com/fireflycore/go-transaction/entity"
+
+tables := append(businessModels, transactionEntity.Models()...)
+postgresConfig.WithTables(tables)
+postgresConfig.WithAutoMigrate(false)
+db, err := gormx.NewPostgres(postgresConfig)
+```
+
+首次建表或调整结构时，由应用在受控初始化流程中开启 `WithAutoMigrate(true)`；普通启动关闭自动建表。`WithTables` 设置完整集合，与其他库共同使用时先合并全部实体。库本身不执行 SQL 迁移，不维护迁移版本表，也不提供表结构校验 API；数据库约束在参与方写入时生效。
 
 应用可在 `internal/transaction` 中实现 `Coordinator` 和 `PayloadCodec`，在组合根注入。选择具体协调服务时，该接入层消费服务协议并完成网络请求与本库类型的双向转换；服务地址、Consul、身份、Trace、gRPC 错误转换和生命周期也归该层。
 

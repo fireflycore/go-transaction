@@ -32,7 +32,7 @@ go-transaction/
 go test -tags=integration -race -count=1 -v ./participant
 ```
 
-用例直接验证本地参与方的保存点回滚、阶段记录，以及正向执行/清理并发。只需要 PostgreSQL，账号需有创建/删除测试 schema、建表和读写权限；结束时只清理本轮的 `it_tx_part_*` schema。
+用例在独立 schema 中按 `entity.Models()` 执行 GORM AutoMigrate，验证实体主键与阶段约束、重复初始化保留数据、本地参与方保存点回滚、阶段记录，以及正向执行/清理并发。只需要 PostgreSQL，账号需有创建/删除测试 schema、建表和读写权限；结束时只清理本轮的 `it_tx_part_*` schema。
 
 也可使用其他配置位置：
 

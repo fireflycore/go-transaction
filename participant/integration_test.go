@@ -14,12 +14,13 @@ import (
 	"time"
 
 	transaction "github.com/fireflycore/go-transaction"
-	"github.com/fireflycore/go-transaction/migrations"
 	"github.com/fireflycore/go-transaction/participant"
 	"github.com/fireflycore/gormx/tx"
 	"gorm.io/driver/postgres"
 	"gorm.io/gorm"
 	gormlogger "gorm.io/gorm/logger"
+
+	"github.com/fireflycore/go-transaction/entity"
 )
 
 func openIntegrationPG(t *testing.T) (*gorm.DB, *sql.DB) {
@@ -54,12 +55,6 @@ func openIntegrationPG(t *testing.T) (*gorm.DB, *sql.DB) {
 	}
 	t.Cleanup(func() { _ = schemaDB.Close() })
 
-	if _, err := migrations.Apply(ctx, schemaDB); err != nil {
-		t.Fatalf("migrations.Apply: %v", err)
-	}
-	if err := migrations.VerifyApplied(ctx, schemaDB); err != nil {
-		t.Fatalf("migrations.VerifyApplied: %v", err)
-	}
 	if _, err := schemaDB.ExecContext(ctx, `CREATE TABLE it_part_ledger (id TEXT PRIMARY KEY, amount INT NOT NULL)`); err != nil {
 		t.Fatalf("create ledger table: %v", err)
 	}
@@ -67,7 +62,47 @@ func openIntegrationPG(t *testing.T) (*gorm.DB, *sql.DB) {
 	if err != nil {
 		t.Fatalf("gorm.Open: %v", err)
 	}
+	if err := gdb.WithContext(ctx).AutoMigrate(entity.Models()...); err != nil {
+		t.Fatalf("initialize participant entities: %v", err)
+	}
 	return gdb, schemaDB
+}
+
+func TestParticipantEntitySchemaPostgres(t *testing.T) {
+	db, sqlDB := openIntegrationPG(t)
+	ctx := context.Background()
+	if db.Migrator().HasTable("sys_tx_participant_schema_migrations") {
+		t.Fatal("entity initialization must not create a migration version table")
+	}
+	if _, err := sqlDB.ExecContext(ctx, `INSERT INTO sys_tx_participant_branch
+		(transaction_id, participant_name, branch_id, participant_version, mode)
+		VALUES ('entity-test', 'stock.reserve', 'b1', 'v1', 'TCC')`); err != nil {
+		t.Fatal(err)
+	}
+	if err := db.AutoMigrate(entity.Models()...); err != nil {
+		t.Fatal(err)
+	}
+	var count int64
+	if err := db.Model(&entity.Branch{}).Where("transaction_id = ?", "entity-test").Count(&count).Error; err != nil || count != 1 {
+		t.Fatalf("reinitialization lost participant row: count=%d err=%v", count, err)
+	}
+	for name, statement := range map[string]string{
+		"composite primary key": `INSERT INTO sys_tx_participant_branch
+			(transaction_id, participant_name, branch_id, participant_version, mode)
+			VALUES ('entity-test', 'stock.reserve', 'b1', 'v1', 'TCC')`,
+		"required identity":            `UPDATE sys_tx_participant_branch SET transaction_id = ''`,
+		"transaction mode":             `UPDATE sys_tx_participant_branch SET mode = 'UNKNOWN'`,
+		"phase result":                 `UPDATE sys_tx_participant_branch SET forward_status = 'UNKNOWN'`,
+		"confirm cancel exclusion":     `UPDATE sys_tx_participant_branch SET confirm_status = 'SUCCEEDED', reverse_status = 'SUCCEEDED'`,
+		"empty cleanup blocks forward": `UPDATE sys_tx_participant_branch SET empty_cleanup_recorded = TRUE, forward_status = 'SUCCEEDED'`,
+	} {
+		t.Run(name, func(t *testing.T) {
+			if _, err := sqlDB.ExecContext(ctx, statement); err == nil {
+				t.Fatal("entity constraints accepted invalid participant data")
+			}
+		})
+	}
+
 }
 
 func TestRemotePostgreSQLParticipantArbitrationAndConcurrency(t *testing.T) {
