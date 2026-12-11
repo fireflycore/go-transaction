@@ -21,16 +21,16 @@ type Participant interface {
 }
 
 // PayloadCodec 由业务接入层实现，可选择 Protobuf、JSON 或其他确定性编码。
-// TypeID 必须稳定，方法应支持并发调用；同一业务值编码为相同字节，并拒绝类型不符的值。
+// TypeId 必须稳定，方法应支持并发调用；同一业务值编码为相同字节，并拒绝类型不符的值。
 type PayloadCodec interface {
-	TypeID() string
+	TypeId() string
 	Encode(value any) ([]byte, error)
 	Decode(data []byte) (any, error)
 }
 
 // PayloadEnvelope 为普通 Go 载荷快照；不引用任何服务协议或序列化运行时。
 type PayloadEnvelope struct {
-	TypeID        string
+	TypeId        string
 	SchemaVersion string
 	Value         []byte
 	SizeBytes     uint32
@@ -40,19 +40,19 @@ type PayloadEnvelope struct {
 // Submission 是客户端校验、编码后传给协调器端口的固定提交内容。
 type Submission struct {
 	Scope         Scope
-	RequestID     string
+	RequestId     string
 	Mode          Mode
 	FlowName      string
 	FlowVersion   string
 	DeadlineAt    time.Time
-	CorrelationID string
+	CorrelationId string
 	TraceParent   string
 	Branches      []BranchSubmission
 }
 
 // BranchSubmission 保存按顺序执行的分支及各阶段已编码输入。
 type BranchSubmission struct {
-	BranchID           string
+	BranchId           string
 	Seq                uint32
 	ParticipantService string
 	ParticipantName    string
@@ -62,16 +62,16 @@ type BranchSubmission struct {
 	ReverseInput       *PayloadEnvelope
 }
 
-// Lookup 按全局 ID 或 Scope + RequestID 定位事务，二者必须且只能提供一种。
+// Lookup 按全局 Id 或 Scope + RequestId 定位事务，二者必须且只能提供一种。
 type Lookup struct {
-	TransactionID string
+	TransactionId string
 	Scope         Scope
-	RequestID     string
+	RequestId     string
 }
 
 type ExecuteBranchRequest struct {
-	TransactionID      string
-	BranchID           string
+	TransactionId      string
+	BranchId           string
 	Mode               Mode
 	FlowName           string
 	FlowVersion        string
@@ -80,7 +80,7 @@ type ExecuteBranchRequest struct {
 	Phase              Phase
 	AttemptNo          uint32
 	Input              *PayloadEnvelope
-	CorrelationID      string
+	CorrelationId      string
 	TraceParent        string
 }
 
@@ -90,9 +90,9 @@ type ExecuteBranchResponse struct {
 }
 
 type GetBranchRequest struct {
-	TransactionID   string
+	TransactionId   string
 	ParticipantName string
-	BranchID        string
+	BranchId        string
 	Phase           Phase
 }
 
@@ -109,8 +109,8 @@ type GetBranchResponse struct {
 
 // BranchResult 只描述已提交的阶段结果；网络故障通过 error 返回。
 type BranchResult struct {
-	TransactionID      string
-	BranchID           string
+	TransactionId      string
+	BranchId           string
 	ParticipantName    string
 	ParticipantVersion string
 	Phase              Phase
@@ -137,7 +137,7 @@ const (
 )
 
 type BranchRecord struct {
-	BranchID           string
+	BranchId           string
 	Seq                uint32
 	ParticipantService string
 	ParticipantName    string
@@ -156,16 +156,16 @@ type BranchRecord struct {
 
 // TransactionRecord 为协调器当前持久状态的领域视图，不代表业务已经成功。
 type TransactionRecord struct {
-	TransactionID    string
+	TransactionId    string
 	Scope            Scope
-	RequestID        string
+	RequestId        string
 	Mode             Mode
 	FlowName         string
 	FlowVersion      string
 	Status           Status
 	Decision         Decision
 	DecisionReason   string
-	CorrelationID    string
+	CorrelationId    string
 	TraceParent      string
 	RequestDigest    string
 	LastErrorCode    string

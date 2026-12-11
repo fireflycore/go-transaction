@@ -25,8 +25,8 @@ type PhaseRecord struct {
 	RejectionCode string
 	// RejectionMessage 为确定性业务拒绝可读说明。
 	RejectionMessage string
-	// OutputTypeID 为成功输出载荷的稳定类型标识。
-	OutputTypeID string
+	// OutputTypeId 为成功输出载荷的稳定类型标识。
+	OutputTypeId string
 	// OutputSchemaVersion 为成功输出载荷版本号。
 	OutputSchemaVersion string
 	// OutputBytes 为成功输出的已编码字节。
@@ -36,13 +36,13 @@ type PhaseRecord struct {
 }
 
 // Result 将已提交的阶段快照转换为领域结果，不暴露存储可变字节。
-func (p PhaseRecord) Result(txID, branchID, participantName, participantVersion string, phase transaction.Phase) *transaction.BranchResult {
+func (p PhaseRecord) Result(txId, branchId, participantName, participantVersion string, phase transaction.Phase) *transaction.BranchResult {
 	if p.Status == "" {
 		return nil
 	}
 	res := &transaction.BranchResult{
-		TransactionID:      txID,
-		BranchID:           branchID,
+		TransactionId:      txId,
+		BranchId:           branchId,
 		ParticipantName:    participantName,
 		ParticipantVersion: participantVersion,
 		Phase:              phase,
@@ -51,13 +51,13 @@ func (p PhaseRecord) Result(txID, branchID, participantName, participantVersion 
 		RejectionMessage:   p.RejectionMessage,
 		InputDigest:        p.InputDigest,
 	}
-	if p.OutputTypeID != "" {
+	if p.OutputTypeId != "" {
 		res.Output = &transaction.PayloadEnvelope{
-			TypeID:        p.OutputTypeID,
+			TypeId:        p.OutputTypeId,
 			Value:         append([]byte(nil), p.OutputBytes...),
 			SchemaVersion: p.OutputSchemaVersion,
 			SizeBytes:     uint32(len(p.OutputBytes)),
-			SHA256Digest:  transaction.ComputePayloadDigest(p.OutputTypeID, p.OutputSchemaVersion, p.OutputBytes),
+			SHA256Digest:  transaction.ComputePayloadDigest(p.OutputTypeId, p.OutputSchemaVersion, p.OutputBytes),
 		}
 	}
 	if p.CommittedAt != nil {
@@ -69,12 +69,12 @@ func (p PhaseRecord) Result(txID, branchID, participantName, participantVersion 
 
 // BranchRecord 映射 sys_tx_participant_branch 持久化仲裁行。
 type BranchRecord struct {
-	// TransactionID 为全局事务唯一标识。
-	TransactionID string
+	// TransactionId 为全局事务唯一标识。
+	TransactionId string
 	// ParticipantName 为参与方逻辑处理器名称。
 	ParticipantName string
-	// BranchID 为事务内分支唯一标识。
-	BranchID string
+	// BranchId 为事务内分支唯一标识。
+	BranchId string
 	// ParticipantVersion 为参与方处理器版本号。
 	ParticipantVersion string
 	// Mode 为分支所属事务模式（SAGA 或 TCC）。
@@ -106,22 +106,22 @@ type BranchStore interface {
 
 // BranchKey 是参与方本地仲裁的唯一复合键 (transaction_id, participant_name, branch_id)。
 type BranchKey struct {
-	// TransactionID 为全局事务唯一标识。
-	TransactionID string
+	// TransactionId 为全局事务唯一标识。
+	TransactionId string
 	// ParticipantName 为参与方逻辑处理器名称。
 	ParticipantName string
-	// BranchID 为事务内分支唯一标识。
-	BranchID string
+	// BranchId 为事务内分支唯一标识。
+	BranchId string
 }
 
 // pgBranchModel 为 sys_tx_participant_branch 表的 GORM 持久化模型。
 type pgBranchModel struct {
-	// TransactionID 为全局事务唯一标识（复合主键之一）。
-	TransactionID string `gorm:"column:transaction_id;primaryKey"`
+	// TransactionId 为全局事务唯一标识（复合主键之一）。
+	TransactionId string `gorm:"column:transaction_id;primaryKey"`
 	// ParticipantName 为参与方逻辑处理器名称（复合主键之一）。
 	ParticipantName string `gorm:"column:participant_name;primaryKey"`
-	// BranchID 为事务内分支唯一标识（复合主键之一）。
-	BranchID string `gorm:"column:branch_id;primaryKey"`
+	// BranchId 为事务内分支唯一标识（复合主键之一）。
+	BranchId string `gorm:"column:branch_id;primaryKey"`
 	// ParticipantVersion 为参与方处理器版本号。
 	ParticipantVersion string `gorm:"column:participant_version"`
 	// Mode 为事务模式字符串（SAGA / TCC）。
@@ -136,8 +136,8 @@ type pgBranchModel struct {
 	ForwardRejectionCode string `gorm:"column:forward_rejection_code"`
 	// ForwardRejectionMessage 为正向确定性拒绝说明。
 	ForwardRejectionMessage string `gorm:"column:forward_rejection_msg"`
-	// ForwardOutputTypeID 为正向输出 载荷的稳定类型标识。
-	ForwardOutputTypeID string `gorm:"column:forward_output_type_url"`
+	// ForwardOutputTypeId 为正向输出 载荷的稳定类型标识。
+	ForwardOutputTypeId string `gorm:"column:forward_output_type_url"`
 	// ForwardOutputSchemaVersion 为正向输出载荷版本号。
 	ForwardOutputSchemaVersion string `gorm:"column:forward_output_schema"`
 	// ForwardOutputBytes 为正向输出 已编码字节。
@@ -152,8 +152,8 @@ type pgBranchModel struct {
 	ConfirmRejectionCode string `gorm:"column:confirm_rejection_code"`
 	// ConfirmRejectionMessage 为确认阶段拒绝说明。
 	ConfirmRejectionMessage string `gorm:"column:confirm_rejection_msg"`
-	// ConfirmOutputTypeID 为确认输出 载荷的稳定类型标识。
-	ConfirmOutputTypeID string `gorm:"column:confirm_output_type_url"`
+	// ConfirmOutputTypeId 为确认输出 载荷的稳定类型标识。
+	ConfirmOutputTypeId string `gorm:"column:confirm_output_type_url"`
 	// ConfirmOutputSchemaVersion 为确认输出载荷版本号。
 	ConfirmOutputSchemaVersion string `gorm:"column:confirm_output_schema"`
 	// ConfirmOutputBytes 为确认输出 已编码字节。
@@ -168,8 +168,8 @@ type pgBranchModel struct {
 	ReverseRejectionCode string `gorm:"column:reverse_rejection_code"`
 	// ReverseRejectionMessage 为逆向阶段拒绝说明。
 	ReverseRejectionMessage string `gorm:"column:reverse_rejection_msg"`
-	// ReverseOutputTypeID 为逆向输出 载荷的稳定类型标识。
-	ReverseOutputTypeID string `gorm:"column:reverse_output_type_url"`
+	// ReverseOutputTypeId 为逆向输出 载荷的稳定类型标识。
+	ReverseOutputTypeId string `gorm:"column:reverse_output_type_url"`
 	// ReverseOutputSchemaVersion 为逆向输出载荷版本号。
 	ReverseOutputSchemaVersion string `gorm:"column:reverse_output_schema"`
 	// ReverseOutputBytes 为逆向输出 已编码字节。
@@ -186,9 +186,9 @@ func (pgBranchModel) TableName() string { return TableName }
 
 func (m pgBranchModel) toRecord() *BranchRecord {
 	return &BranchRecord{
-		TransactionID:        m.TransactionID,
+		TransactionId:        m.TransactionId,
 		ParticipantName:      m.ParticipantName,
-		BranchID:             m.BranchID,
+		BranchId:             m.BranchId,
 		ParticipantVersion:   m.ParticipantVersion,
 		Mode:                 transaction.Mode(m.Mode),
 		EmptyCleanupRecorded: m.EmptyCleanupRecorded,
@@ -197,7 +197,7 @@ func (m pgBranchModel) toRecord() *BranchRecord {
 			InputDigest:         m.ForwardInputDigest,
 			RejectionCode:       m.ForwardRejectionCode,
 			RejectionMessage:    m.ForwardRejectionMessage,
-			OutputTypeID:        m.ForwardOutputTypeID,
+			OutputTypeId:        m.ForwardOutputTypeId,
 			OutputSchemaVersion: m.ForwardOutputSchemaVersion,
 			OutputBytes:         append([]byte(nil), m.ForwardOutputBytes...),
 			CommittedAt:         m.ForwardCommittedAt,
@@ -207,7 +207,7 @@ func (m pgBranchModel) toRecord() *BranchRecord {
 			InputDigest:         m.ConfirmInputDigest,
 			RejectionCode:       m.ConfirmRejectionCode,
 			RejectionMessage:    m.ConfirmRejectionMessage,
-			OutputTypeID:        m.ConfirmOutputTypeID,
+			OutputTypeId:        m.ConfirmOutputTypeId,
 			OutputSchemaVersion: m.ConfirmOutputSchemaVersion,
 			OutputBytes:         append([]byte(nil), m.ConfirmOutputBytes...),
 			CommittedAt:         m.ConfirmCommittedAt,
@@ -217,7 +217,7 @@ func (m pgBranchModel) toRecord() *BranchRecord {
 			InputDigest:         m.ReverseInputDigest,
 			RejectionCode:       m.ReverseRejectionCode,
 			RejectionMessage:    m.ReverseRejectionMessage,
-			OutputTypeID:        m.ReverseOutputTypeID,
+			OutputTypeId:        m.ReverseOutputTypeId,
 			OutputSchemaVersion: m.ReverseOutputSchemaVersion,
 			OutputBytes:         append([]byte(nil), m.ReverseOutputBytes...),
 			CommittedAt:         m.ReverseCommittedAt,
@@ -229,9 +229,9 @@ func (m pgBranchModel) toRecord() *BranchRecord {
 
 func modelFromRecord(r *BranchRecord) *pgBranchModel {
 	return &pgBranchModel{
-		TransactionID:              r.TransactionID,
+		TransactionId:              r.TransactionId,
 		ParticipantName:            r.ParticipantName,
-		BranchID:                   r.BranchID,
+		BranchId:                   r.BranchId,
 		ParticipantVersion:         r.ParticipantVersion,
 		Mode:                       string(r.Mode),
 		EmptyCleanupRecorded:       r.EmptyCleanupRecorded,
@@ -239,7 +239,7 @@ func modelFromRecord(r *BranchRecord) *pgBranchModel {
 		ForwardInputDigest:         r.Forward.InputDigest,
 		ForwardRejectionCode:       r.Forward.RejectionCode,
 		ForwardRejectionMessage:    r.Forward.RejectionMessage,
-		ForwardOutputTypeID:        r.Forward.OutputTypeID,
+		ForwardOutputTypeId:        r.Forward.OutputTypeId,
 		ForwardOutputSchemaVersion: r.Forward.OutputSchemaVersion,
 		ForwardOutputBytes:         r.Forward.OutputBytes,
 		ForwardCommittedAt:         r.Forward.CommittedAt,
@@ -247,7 +247,7 @@ func modelFromRecord(r *BranchRecord) *pgBranchModel {
 		ConfirmInputDigest:         r.Confirm.InputDigest,
 		ConfirmRejectionCode:       r.Confirm.RejectionCode,
 		ConfirmRejectionMessage:    r.Confirm.RejectionMessage,
-		ConfirmOutputTypeID:        r.Confirm.OutputTypeID,
+		ConfirmOutputTypeId:        r.Confirm.OutputTypeId,
 		ConfirmOutputSchemaVersion: r.Confirm.OutputSchemaVersion,
 		ConfirmOutputBytes:         r.Confirm.OutputBytes,
 		ConfirmCommittedAt:         r.Confirm.CommittedAt,
@@ -255,7 +255,7 @@ func modelFromRecord(r *BranchRecord) *pgBranchModel {
 		ReverseInputDigest:         r.Reverse.InputDigest,
 		ReverseRejectionCode:       r.Reverse.RejectionCode,
 		ReverseRejectionMessage:    r.Reverse.RejectionMessage,
-		ReverseOutputTypeID:        r.Reverse.OutputTypeID,
+		ReverseOutputTypeId:        r.Reverse.OutputTypeId,
 		ReverseOutputSchemaVersion: r.Reverse.OutputSchemaVersion,
 		ReverseOutputBytes:         r.Reverse.OutputBytes,
 		ReverseCommittedAt:         r.Reverse.CommittedAt,
@@ -285,9 +285,9 @@ func (s *PGStore) EnsureAndLockInTx(
 	}
 	now = now.UTC()
 	seed := &pgBranchModel{
-		TransactionID:      key.TransactionID,
+		TransactionId:      key.TransactionId,
 		ParticipantName:    key.ParticipantName,
-		BranchID:           key.BranchID,
+		BranchId:           key.BranchId,
 		ParticipantVersion: version,
 		Mode:               string(mode),
 		CreatedAt:          now,
@@ -308,7 +308,7 @@ func (s *PGStore) EnsureAndLockInTx(
 	var locked pgBranchModel
 	if err := txDB.Clauses(clause.Locking{Strength: "UPDATE"}).
 		Where("transaction_id = ? AND participant_name = ? AND branch_id = ?",
-			key.TransactionID, key.ParticipantName, key.BranchID).
+			key.TransactionId, key.ParticipantName, key.BranchId).
 		First(&locked).Error; err != nil {
 		return nil, fmt.Errorf("%w: lock participant branch: %v", transaction.ErrRetryableFailure, err)
 	}
@@ -334,7 +334,7 @@ func (s *PGStore) GetReadOnly(ctx context.Context, txMgr tx.DBProvider, key Bran
 	}
 	var row pgBranchModel
 	err = db.Where("transaction_id = ? AND participant_name = ? AND branch_id = ?",
-		key.TransactionID, key.ParticipantName, key.BranchID).
+		key.TransactionId, key.ParticipantName, key.BranchId).
 		First(&row).Error
 	if err != nil {
 		if errors.Is(err, gorm.ErrRecordNotFound) {

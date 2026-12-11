@@ -65,14 +65,14 @@ func (s *Executor) ExecuteBranch(ctx context.Context, req *transaction.ExecuteBr
 	if req == nil {
 		return nil, transaction.ErrInvalidArgument
 	}
-	txID := strings.TrimSpace(req.TransactionID)
-	branchID := strings.TrimSpace(req.BranchID)
+	txId := strings.TrimSpace(req.TransactionId)
+	branchId := strings.TrimSpace(req.BranchId)
 	partName := strings.TrimSpace(req.ParticipantName)
 	partVer := strings.TrimSpace(req.ParticipantVersion)
 	mode := req.Mode
 	phase := req.Phase
 
-	if txID == "" || branchID == "" || partName == "" || partVer == "" ||
+	if txId == "" || branchId == "" || partName == "" || partVer == "" ||
 		(mode != transaction.ModeSaga && mode != transaction.ModeTCC) || phase == "" || req.AttemptNo == 0 {
 		return nil, fmt.Errorf("%w: missing or invalid ExecuteBranch identity fields", transaction.ErrInvalidArgument)
 	}
@@ -93,8 +93,8 @@ func (s *Executor) ExecuteBranch(ctx context.Context, req *transaction.ExecuteBr
 	}
 
 	bctx := transaction.BranchContext{
-		TransactionID:      txID,
-		BranchID:           branchID,
+		TransactionId:      txId,
+		BranchId:           branchId,
 		Mode:               mode,
 		FlowName:           req.FlowName,
 		FlowVersion:        req.FlowVersion,
@@ -102,13 +102,13 @@ func (s *Executor) ExecuteBranch(ctx context.Context, req *transaction.ExecuteBr
 		ParticipantVersion: partVer,
 		Phase:              phase,
 		AttemptNo:          req.AttemptNo,
-		CorrelationID:      req.CorrelationID,
+		CorrelationId:      req.CorrelationId,
 		TraceParent:        req.TraceParent,
 	}
 	key := BranchKey{
-		TransactionID:   txID,
+		TransactionId:   txId,
 		ParticipantName: partName,
-		BranchID:        branchID,
+		BranchId:        branchId,
 	}
 
 	var response *transaction.ExecuteBranchResponse
@@ -130,7 +130,7 @@ func (s *Executor) ExecuteBranch(ctx context.Context, req *transaction.ExecuteBr
 		}
 		if replayed != nil {
 			response = &transaction.ExecuteBranchResponse{
-				Result:   replayed.Result(txID, branchID, partName, partVer, phase),
+				Result:   replayed.Result(txId, branchId, partName, partVer, phase),
 				Replayed: true,
 			}
 			return nil
@@ -148,7 +148,7 @@ func (s *Executor) ExecuteBranch(ctx context.Context, req *transaction.ExecuteBr
 				return err
 			}
 			response = &transaction.ExecuteBranchResponse{
-				Result:   rec.Reverse.Result(txID, branchID, partName, partVer, phase),
+				Result:   rec.Reverse.Result(txId, branchId, partName, partVer, phase),
 				Replayed: false,
 			}
 			return nil
@@ -178,7 +178,7 @@ func (s *Executor) ExecuteBranch(ctx context.Context, req *transaction.ExecuteBr
 				return err
 			}
 			response = &transaction.ExecuteBranchResponse{
-				Result:   pr.Result(txID, branchID, partName, partVer, phase),
+				Result:   pr.Result(txId, branchId, partName, partVer, phase),
 				Replayed: false,
 			}
 			return nil
@@ -203,7 +203,7 @@ func (s *Executor) ExecuteBranch(ctx context.Context, req *transaction.ExecuteBr
 			if _, err := transaction.ValidatePayloadEnvelope(outEnv, "", "", transaction.DefaultMaxPayloadBytes); err != nil {
 				return err
 			}
-			pr.OutputTypeID = outEnv.TypeID
+			pr.OutputTypeId = outEnv.TypeId
 			pr.OutputSchemaVersion = outEnv.SchemaVersion
 			pr.OutputBytes = append([]byte(nil), outEnv.Value...)
 		}
@@ -213,7 +213,7 @@ func (s *Executor) ExecuteBranch(ctx context.Context, req *transaction.ExecuteBr
 			return err
 		}
 		response = &transaction.ExecuteBranchResponse{
-			Result:   pr.Result(txID, branchID, partName, partVer, phase),
+			Result:   pr.Result(txId, branchId, partName, partVer, phase),
 			Replayed: false,
 		}
 		return nil
@@ -233,9 +233,9 @@ func (s *Executor) ExecuteBranch(ctx context.Context, req *transaction.ExecuteBr
 
 // GetBranch 只读查询参与方本地已提交阶段与结果，供超时或响应丢失后查证，绝不补造成功。
 func (s *Executor) GetBranch(ctx context.Context, req *transaction.GetBranchRequest) (*transaction.GetBranchResponse, error) {
-	if req == nil || strings.TrimSpace(req.TransactionID) == "" ||
+	if req == nil || strings.TrimSpace(req.TransactionId) == "" ||
 		strings.TrimSpace(req.ParticipantName) == "" ||
-		strings.TrimSpace(req.BranchID) == "" {
+		strings.TrimSpace(req.BranchId) == "" {
 		return nil, transaction.ErrInvalidArgument
 	}
 	txMgr, ok := s.registry.TransactionManagerFor(req.ParticipantName)
@@ -243,9 +243,9 @@ func (s *Executor) GetBranch(ctx context.Context, req *transaction.GetBranchRequ
 		return nil, fmt.Errorf("%w: participant %q", transaction.ErrUnregisteredHandler, req.ParticipantName)
 	}
 	rec, found, err := s.store.GetReadOnly(ctx, txMgr, BranchKey{
-		TransactionID:   req.TransactionID,
+		TransactionId:   req.TransactionId,
 		ParticipantName: req.ParticipantName,
-		BranchID:        req.BranchID,
+		BranchId:        req.BranchId,
 	})
 	if err != nil {
 		return nil, err
@@ -266,9 +266,9 @@ func (s *Executor) GetBranch(ctx context.Context, req *transaction.GetBranchRequ
 		Mode:                 rec.Mode,
 		ParticipantVersion:   rec.ParticipantVersion,
 		EmptyCleanupRecorded: rec.EmptyCleanupRecorded,
-		ForwardResult:        rec.Forward.Result(rec.TransactionID, rec.BranchID, rec.ParticipantName, rec.ParticipantVersion, fwdPhase),
-		ConfirmResult:        rec.Confirm.Result(rec.TransactionID, rec.BranchID, rec.ParticipantName, rec.ParticipantVersion, transaction.PhaseTCCConfirm),
-		ReverseResult:        rec.Reverse.Result(rec.TransactionID, rec.BranchID, rec.ParticipantName, rec.ParticipantVersion, revPhase),
+		ForwardResult:        rec.Forward.Result(rec.TransactionId, rec.BranchId, rec.ParticipantName, rec.ParticipantVersion, fwdPhase),
+		ConfirmResult:        rec.Confirm.Result(rec.TransactionId, rec.BranchId, rec.ParticipantName, rec.ParticipantVersion, transaction.PhaseTCCConfirm),
+		ReverseResult:        rec.Reverse.Result(rec.TransactionId, rec.BranchId, rec.ParticipantName, rec.ParticipantVersion, revPhase),
 	}
 	switch req.Phase {
 	case transaction.PhaseSagaExecute, transaction.PhaseTCCTry:
@@ -291,7 +291,7 @@ func arbitratePhase(rec *BranchRecord, phase transaction.Phase, inputDigest stri
 	switch phase {
 	case transaction.PhaseSagaExecute, transaction.PhaseTCCTry:
 		if rec.EmptyCleanupRecorded || rec.Reverse.Status == transaction.OutcomeEmptyCleanup {
-			return nil, false, fmt.Errorf("%w: empty cleanup already recorded for branch %s", transaction.ErrEmptyCleanupBlocked, rec.BranchID)
+			return nil, false, fmt.Errorf("%w: empty cleanup already recorded for branch %s", transaction.ErrEmptyCleanupBlocked, rec.BranchId)
 		}
 		if rec.Forward.Status != "" {
 			if rec.Forward.InputDigest != inputDigest {
@@ -314,10 +314,10 @@ func arbitratePhase(rec *BranchRecord, phase transaction.Phase, inputDigest stri
 			return &cp, false, nil
 		}
 		if rec.EmptyCleanupRecorded || rec.Reverse.Status != "" {
-			return nil, false, fmt.Errorf("%w: cannot confirm branch %s after cancel/empty-cancel", transaction.ErrPhaseConflict, rec.BranchID)
+			return nil, false, fmt.Errorf("%w: cannot confirm branch %s after cancel/empty-cancel", transaction.ErrPhaseConflict, rec.BranchId)
 		}
 		if rec.Forward.Status != transaction.OutcomeSucceeded {
-			return nil, false, fmt.Errorf("%w: cannot confirm branch %s without committed try success (forward=%q)", transaction.ErrPhaseConflict, rec.BranchID, rec.Forward.Status)
+			return nil, false, fmt.Errorf("%w: cannot confirm branch %s without committed try success (forward=%q)", transaction.ErrPhaseConflict, rec.BranchId, rec.Forward.Status)
 		}
 		return nil, false, nil
 
@@ -330,7 +330,7 @@ func arbitratePhase(rec *BranchRecord, phase transaction.Phase, inputDigest stri
 			return &cp, false, nil
 		}
 		if rec.Confirm.Status != "" {
-			return nil, false, fmt.Errorf("%w: cannot cancel/compensate branch %s after confirm", transaction.ErrPhaseConflict, rec.BranchID)
+			return nil, false, fmt.Errorf("%w: cannot cancel/compensate branch %s after confirm", transaction.ErrPhaseConflict, rec.BranchId)
 		}
 		// 正向尚未提交或正向已确定拒绝（无正向效果）：执行空清理并永久阻止迟到正向。
 		if rec.Forward.Status == "" || rec.Forward.Status == transaction.OutcomeRejected {

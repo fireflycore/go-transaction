@@ -25,7 +25,7 @@ type PayloadSpec struct {
 }
 
 func (s PayloadSpec) normalize() (PayloadSpec, error) {
-	if s.Codec == nil || strings.TrimSpace(s.Codec.TypeID()) == "" {
+	if s.Codec == nil || strings.TrimSpace(s.Codec.TypeId()) == "" {
 		return PayloadSpec{}, fmt.Errorf("%w: payload codec and type ID are required", ErrInvalidArgument)
 	}
 	if strings.TrimSpace(s.SchemaVersion) == "" {

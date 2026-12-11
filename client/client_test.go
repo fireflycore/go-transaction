@@ -42,12 +42,12 @@ func TestClientUsesInjectedPortAndFreezesPayloadBeforeRetry(t *testing.T) {
 	}
 	request := transaction.SubmitRequest{
 		Scope:       transaction.Scope{Namespace: "test", Env: "dev", CallerService: "order"},
-		RequestID:   "stable-request",
+		RequestId:   "stable-request",
 		FlowName:    "checkout",
 		FlowVersion: "v1",
 		DeadlineAt:  time.Now().UTC().Add(time.Minute),
 		Branches: []transaction.BranchInput{{
-			BranchID: "b1", ParticipantService: "inventory", ParticipantName: "reserve", ParticipantVersion: "v1", ForwardInput: payload,
+			BranchId: "b1", ParticipantService: "inventory", ParticipantName: "reserve", ParticipantVersion: "v1", ForwardInput: payload,
 		}},
 	}
 	var first *transaction.Submission
@@ -60,30 +60,30 @@ func TestClientUsesInjectedPortAndFreezesPayloadBeforeRetry(t *testing.T) {
 			payload.Value[0] ^= 1
 			return nil, false, transaction.ErrTimeoutUncertain
 		}
-		if req != first || req.RequestID != request.RequestID || !req.DeadlineAt.Equal(request.DeadlineAt) || req.Mode != transaction.ModeTCC {
+		if req != first || req.RequestId != request.RequestId || !req.DeadlineAt.Equal(request.DeadlineAt) || req.Mode != transaction.ModeTCC {
 			t.Fatal("retry rebuilt the submission or changed its identity")
 		}
 		decoded, _, err := transaction.UnpackPayload(req.Branches[0].ForwardInput, stringCodec{}, "v1", 0)
 		if err != nil || decoded.(string) != "original" {
 			t.Fatalf("retry reread mutable business payload: %v, %v", decoded, err)
 		}
-		return &transaction.TransactionRecord{TransactionID: "tx-1", Status: transaction.StatusTrying}, true, nil
+		return &transaction.TransactionRecord{TransactionId: "tx-1", Status: transaction.StatusTrying}, true, nil
 	}
 	port.get = func(_ context.Context, lookup transaction.Lookup) (*transaction.TransactionRecord, error) {
-		if !reflect.DeepEqual(lookup, transaction.Lookup{Scope: request.Scope, RequestID: request.RequestID}) {
+		if !reflect.DeepEqual(lookup, transaction.Lookup{Scope: request.Scope, RequestId: request.RequestId}) {
 			t.Fatalf("lost request lookup identity: %#v", lookup)
 		}
-		return &transaction.TransactionRecord{TransactionID: "tx-1"}, nil
+		return &transaction.TransactionRecord{TransactionId: "tx-1"}, nil
 	}
 	cli, err := client.New(port, client.Config{RetryBackoff: time.Millisecond})
 	if err != nil {
 		t.Fatal(err)
 	}
 	record, deduplicated, err := cli.SubmitTCC(context.Background(), request)
-	if err != nil || !deduplicated || record.TransactionID != "tx-1" || attempts != 2 {
+	if err != nil || !deduplicated || record.TransactionId != "tx-1" || attempts != 2 {
 		t.Fatalf("port submission: %v, %v, %v; attempts=%d", record, deduplicated, err, attempts)
 	}
-	if _, err := cli.GetByRequestID(context.Background(), request.Scope, request.RequestID); err != nil {
+	if _, err := cli.GetByRequestId(context.Background(), request.Scope, request.RequestId); err != nil {
 		t.Fatal(err)
 	}
 	port.get = func(context.Context, transaction.Lookup) (*transaction.TransactionRecord, error) {
@@ -108,7 +108,7 @@ func TestClientUsesInjectedPortAndFreezesPayloadBeforeRetry(t *testing.T) {
 
 type stringCodec struct{}
 
-func (stringCodec) TypeID() string                   { return "test/string" }
+func (stringCodec) TypeId() string                   { return "test/string" }
 func (stringCodec) Encode(value any) ([]byte, error) { return json.Marshal(value.(string)) }
 func (stringCodec) Decode(data []byte) (any, error) {
 	var value string

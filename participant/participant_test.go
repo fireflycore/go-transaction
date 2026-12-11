@@ -147,9 +147,9 @@ func (m *memBranchStore) EnsureAndLockInTx(txCtx context.Context, txMgr tx.DBPro
 	existing, ok := m.rows[key]
 	if !ok {
 		existing = &participant.BranchRecord{
-			TransactionID:      key.TransactionID,
+			TransactionId:      key.TransactionId,
 			ParticipantName:    key.ParticipantName,
-			BranchID:           key.BranchID,
+			BranchId:           key.BranchId,
 			ParticipantVersion: version,
 			Mode:               mode,
 			CreatedAt:          now,
@@ -168,9 +168,9 @@ func (m *memBranchStore) SaveInTx(txCtx context.Context, txMgr tx.DBProvider, re
 	}
 	// Commit visibility only after root tx commits!
 	key := participant.BranchKey{
-		TransactionID:   rec.TransactionID,
+		TransactionId:   rec.TransactionId,
 		ParticipantName: rec.ParticipantName,
-		BranchID:        rec.BranchID,
+		BranchId:        rec.BranchId,
 	}
 	snapshot := cloneBranchRecord(rec)
 	if sp, ok := txMgr.(tx.SavePointManage); ok {
@@ -382,10 +382,10 @@ func TestParticipantArbitrationMatrix(t *testing.T) {
 
 	// 1. Unregistered payload type rejected before invoking business handler.
 	wrongPayload := packVal(t, "wrong type")
-	wrongPayload.TypeID = "test/unregistered"
+	wrongPayload.TypeId = "test/unregistered"
 	_, err = executor.ExecuteBranch(ctx, &transaction.ExecuteBranchRequest{
-		TransactionID:      "tx-bad",
-		BranchID:           "b1",
+		TransactionId:      "tx-bad",
+		BranchId:           "b1",
 		Mode:               transaction.ModeSaga,
 		FlowName:           "f",
 		FlowVersion:        "v1",
@@ -401,8 +401,8 @@ func TestParticipantArbitrationMatrix(t *testing.T) {
 
 	// 2. Saga Execute + duplicate replay (response lost) + digest conflict + Compensate + GetBranch.
 	execReq := &transaction.ExecuteBranchRequest{
-		TransactionID:      "tx-saga-1",
-		BranchID:           "b1",
+		TransactionId:      "tx-saga-1",
+		BranchId:           "b1",
 		Mode:               transaction.ModeSaga,
 		FlowName:           "order",
 		FlowVersion:        "v1",
@@ -429,8 +429,8 @@ func TestParticipantArbitrationMatrix(t *testing.T) {
 
 	// 3. Empty compensate arrives BEFORE Execute -> blocks late Execute!
 	emptyComp, err := executor.ExecuteBranch(ctx, &transaction.ExecuteBranchRequest{
-		TransactionID:      "tx-empty-1",
-		BranchID:           "b1",
+		TransactionId:      "tx-empty-1",
+		BranchId:           "b1",
 		Mode:               transaction.ModeSaga,
 		FlowName:           "order",
 		FlowVersion:        "v1",
@@ -444,8 +444,8 @@ func TestParticipantArbitrationMatrix(t *testing.T) {
 		t.Fatalf("expected EMPTY_CLEANUP without invoking business compensate: resp=%v calls=%d err=%v", emptyComp, sagaCompCalls.Load(), err)
 	}
 	_, err = executor.ExecuteBranch(ctx, &transaction.ExecuteBranchRequest{
-		TransactionID:      "tx-empty-1",
-		BranchID:           "b1",
+		TransactionId:      "tx-empty-1",
+		BranchId:           "b1",
 		Mode:               transaction.ModeSaga,
 		FlowName:           "order",
 		FlowVersion:        "v1",
@@ -461,8 +461,8 @@ func TestParticipantArbitrationMatrix(t *testing.T) {
 
 	// 4. Deterministic business rejection rolls back child hook via savepoint and persists REJECTED.
 	rejResp, err := executor.ExecuteBranch(ctx, &transaction.ExecuteBranchRequest{
-		TransactionID:      "tx-rej-1",
-		BranchID:           "b1",
+		TransactionId:      "tx-rej-1",
+		BranchId:           "b1",
 		Mode:               transaction.ModeSaga,
 		FlowName:           "order",
 		FlowVersion:        "v1",
@@ -482,8 +482,8 @@ func TestParticipantArbitrationMatrix(t *testing.T) {
 	// 5. TCC Try -> Confirm -> Cancel rejected (mutual exclusion).
 	tccBase := func(phase transaction.Phase) *transaction.ExecuteBranchRequest {
 		return &transaction.ExecuteBranchRequest{
-			TransactionID:      "tx-tcc-1",
-			BranchID:           "b1",
+			TransactionId:      "tx-tcc-1",
+			BranchId:           "b1",
 			Mode:               transaction.ModeTCC,
 			FlowName:           "pay",
 			FlowVersion:        "v1",
@@ -509,18 +509,18 @@ func TestParticipantArbitrationMatrix(t *testing.T) {
 
 	// 6. GetBranch read-only verification.
 	gb, err := executor.GetBranch(ctx, &transaction.GetBranchRequest{
-		TransactionID:   "tx-tcc-1",
+		TransactionId:   "tx-tcc-1",
 		ParticipantName: "wallet.hold",
-		BranchID:        "b1",
+		BranchId:        "b1",
 		Phase:           transaction.PhaseTCCConfirm,
 	})
 	if err != nil || !gb.Found || gb.RequestedPhaseResult.Outcome != transaction.OutcomeSucceeded {
 		t.Fatalf("unexpected GetBranch result: %v err=%v", gb, err)
 	}
 	gbMissing, err := executor.GetBranch(ctx, &transaction.GetBranchRequest{
-		TransactionID:   "tx-nonexistent",
+		TransactionId:   "tx-nonexistent",
 		ParticipantName: "wallet.hold",
-		BranchID:        "b9",
+		BranchId:        "b9",
 	})
 	if err != nil || gbMissing.Found {
 		t.Fatalf("GetBranch must never fabricate success for missing branch: %v err=%v", gbMissing, err)
@@ -543,8 +543,8 @@ func TestParticipantArbitrationMatrix(t *testing.T) {
 	dbState.commitErr = errors.New("connection lost at commit")
 	dbState.mu.Unlock()
 	_, err = executor.ExecuteBranch(ctx, &transaction.ExecuteBranchRequest{
-		TransactionID:      "tx-uncertain-1",
-		BranchID:           "b1",
+		TransactionId:      "tx-uncertain-1",
+		BranchId:           "b1",
 		Mode:               transaction.ModeSaga,
 		FlowName:           "order",
 		FlowVersion:        "v1",
@@ -561,9 +561,9 @@ func TestParticipantArbitrationMatrix(t *testing.T) {
 		t.Fatalf("expected ErrCommitUncertain, got %v", err)
 	}
 	gbU, err := executor.GetBranch(ctx, &transaction.GetBranchRequest{
-		TransactionID:   "tx-uncertain-1",
+		TransactionId:   "tx-uncertain-1",
 		ParticipantName: "stock.reserve",
-		BranchID:        "b1",
+		BranchId:        "b1",
 	})
 	if err != nil || gbU.Found {
 		t.Fatalf("uncommitted branch must not appear committed: %v err=%v", gbU, err)
@@ -573,7 +573,7 @@ func TestParticipantArbitrationMatrix(t *testing.T) {
 // stringCodec is an application-owned codec fixture with no protocol dependency.
 type stringCodec struct{}
 
-func (stringCodec) TypeID() string                   { return "test/string" }
+func (stringCodec) TypeId() string                   { return "test/string" }
 func (stringCodec) Encode(value any) ([]byte, error) { return json.Marshal(value.(string)) }
 func (stringCodec) Decode(data []byte) (any, error) {
 	var value string

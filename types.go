@@ -83,8 +83,8 @@ type Scope struct {
 
 // BranchInput 描述客户端提交事务时的单个顺序分支输入。
 type BranchInput struct {
-	// BranchID 为事务内唯一的分支标识。
-	BranchID string
+	// BranchId 为事务内唯一的分支标识。
+	BranchId string
 	// ParticipantService 为承接该分支的目标参与方服务名。
 	ParticipantService string
 	// ParticipantName 为目标参与方内部注册的处理器名称。
@@ -100,20 +100,20 @@ type BranchInput struct {
 }
 
 // SubmitRequest 描述客户端提交顺序 Saga 或 TCC 事务的规范请求。
-// RequestID 与 DeadlineAt 属于请求固定内容，重试必须复用同一请求对象，绝不重新生成。
+// RequestId 与 DeadlineAt 属于请求固定内容，重试必须复用同一请求对象，绝不重新生成。
 type SubmitRequest struct {
 	// Scope 为幂等键归属的唯一作用域。
 	Scope Scope
-	// RequestID 为作用域内唯一的幂等提交标识。
-	RequestID string
+	// RequestId 为作用域内唯一的幂等提交标识。
+	RequestId string
 	// FlowName 为逻辑业务流程名称。
 	FlowName string
 	// FlowVersion 为逻辑业务流程版本号。
 	FlowVersion string
 	// DeadlineAt 为固定的一阶段截止时间（可选，纳入规范请求摘要）。
 	DeadlineAt time.Time
-	// CorrelationID 为跨服务排障追踪的业务关联标识。
-	CorrelationID string
+	// CorrelationId 为跨服务排障追踪的业务关联标识。
+	CorrelationId string
 	// TraceParent 为安全 W3C TraceContext 传播引用（不含认证凭据）。
 	TraceParent string
 	// Branches 为提交时固定下来的顺序分支集合。
@@ -122,10 +122,10 @@ type SubmitRequest struct {
 
 // BranchContext 传递给本地参与方业务端口的上下文元数据（不含旧用户 Token/AuthzSign）。
 type BranchContext struct {
-	// TransactionID 为所属全局事务唯一标识。
-	TransactionID string
-	// BranchID 为事务内分支唯一标识。
-	BranchID string
+	// TransactionId 为所属全局事务唯一标识。
+	TransactionId string
+	// BranchId 为事务内分支唯一标识。
+	BranchId string
 	// Mode 为所属事务模式（SAGA 或 TCC）。
 	Mode Mode
 	// FlowName 为业务流程名称。
@@ -140,8 +140,8 @@ type BranchContext struct {
 	Phase Phase
 	// AttemptNo 为协调器发起的当前尝试序号（从 1 开始）。
 	AttemptNo uint32
-	// CorrelationID 为透传的业务关联标识。
-	CorrelationID string
+	// CorrelationId 为透传的业务关联标识。
+	CorrelationId string
 	// TraceParent 为透传的安全 W3C TraceContext 引用。
 	TraceParent string
 }

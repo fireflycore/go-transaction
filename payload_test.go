@@ -8,13 +8,13 @@ import (
 )
 
 type payloadCodec struct {
-	typeID      string
+	typeId      string
 	encoded     []byte
 	decoded     int
 	decodeError error
 }
 
-func (c *payloadCodec) TypeID() string { return c.typeID }
+func (c *payloadCodec) TypeId() string { return c.typeId }
 func (c *payloadCodec) Encode(any) ([]byte, error) {
 	return c.encoded, nil
 }
@@ -28,7 +28,7 @@ func (c *payloadCodec) Decode(data []byte) (any, error) {
 }
 
 func TestBusinessCodecValidatesEnvelopeBeforeDecodeAndOwnsSnapshots(t *testing.T) {
-	codec := &payloadCodec{typeID: "order/reserve", encoded: []byte("command")}
+	codec := &payloadCodec{typeId: "order/reserve", encoded: []byte("command")}
 	payload, err := transaction.PackPayload("business value", codec, "v2", 0)
 	if err != nil {
 		t.Fatal(err)
@@ -43,7 +43,7 @@ func TestBusinessCodecValidatesEnvelopeBeforeDecodeAndOwnsSnapshots(t *testing.T
 		change func(*transaction.PayloadEnvelope)
 		want   error
 	}{
-		{"unregistered type", func(p *transaction.PayloadEnvelope) { p.TypeID = "other/type" }, transaction.ErrUnregisteredPayloadType},
+		{"unregistered type", func(p *transaction.PayloadEnvelope) { p.TypeId = "other/type" }, transaction.ErrUnregisteredPayloadType},
 		{"unregistered version", func(p *transaction.PayloadEnvelope) { p.SchemaVersion = "v3" }, transaction.ErrUnregisteredPayloadType},
 		{"corrupt digest", func(p *transaction.PayloadEnvelope) { p.SHA256Digest = "invalid" }, transaction.ErrPayloadDigestMismatch},
 		{"incorrect declared size", func(p *transaction.PayloadEnvelope) { p.SizeBytes++ }, transaction.ErrInvalidArgument},

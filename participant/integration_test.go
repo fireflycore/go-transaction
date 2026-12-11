@@ -93,7 +93,7 @@ func TestRemotePostgreSQLParticipantArbitrationAndConcurrency(t *testing.T) {
 			if err != nil {
 				return transaction.BranchHandlerResult{}, err
 			}
-			if err := txDB.Exec(`INSERT INTO it_part_ledger(id, amount) VALUES (?, 100)`, bctx.TransactionID+":"+bctx.BranchID).Error; err != nil {
+			if err := txDB.Exec(`INSERT INTO it_part_ledger(id, amount) VALUES (?, 100)`, bctx.TransactionId+":"+bctx.BranchId).Error; err != nil {
 				return transaction.BranchHandlerResult{}, err
 			}
 			if v == "reject" {
@@ -107,7 +107,7 @@ func TestRemotePostgreSQLParticipantArbitrationAndConcurrency(t *testing.T) {
 			if err != nil {
 				return transaction.BranchHandlerResult{}, err
 			}
-			if err := txDB.Exec(`DELETE FROM it_part_ledger WHERE id = ?`, bctx.TransactionID+":"+bctx.BranchID).Error; err != nil {
+			if err := txDB.Exec(`DELETE FROM it_part_ledger WHERE id = ?`, bctx.TransactionId+":"+bctx.BranchId).Error; err != nil {
 				return transaction.BranchHandlerResult{}, err
 			}
 			compCount.Add(1)
@@ -127,8 +127,8 @@ func TestRemotePostgreSQLParticipantArbitrationAndConcurrency(t *testing.T) {
 
 	// 1. Savepoint rejection rolls back ledger insert while persisting REJECTED in sys_tx_participant_branch.
 	rejResp, err := executor.ExecuteBranch(ctx, &transaction.ExecuteBranchRequest{
-		TransactionID:      "pg-tx-rej",
-		BranchID:           "b1",
+		TransactionId:      "pg-tx-rej",
+		BranchId:           "b1",
 		Mode:               transaction.ModeSaga,
 		FlowName:           "f",
 		FlowVersion:        "v1",
@@ -156,8 +156,8 @@ func TestRemotePostgreSQLParticipantArbitrationAndConcurrency(t *testing.T) {
 		defer wg.Done()
 		<-start
 		_, execErr = executor.ExecuteBranch(ctx, &transaction.ExecuteBranchRequest{
-			TransactionID:      "pg-tx-race",
-			BranchID:           "b1",
+			TransactionId:      "pg-tx-race",
+			BranchId:           "b1",
 			Mode:               transaction.ModeSaga,
 			FlowName:           "f",
 			FlowVersion:        "v1",
@@ -172,8 +172,8 @@ func TestRemotePostgreSQLParticipantArbitrationAndConcurrency(t *testing.T) {
 		defer wg.Done()
 		<-start
 		compResp, compErr = executor.ExecuteBranch(ctx, &transaction.ExecuteBranchRequest{
-			TransactionID:      "pg-tx-race",
-			BranchID:           "b1",
+			TransactionId:      "pg-tx-race",
+			BranchId:           "b1",
 			Mode:               transaction.ModeSaga,
 			FlowName:           "f",
 			FlowVersion:        "v1",

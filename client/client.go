@@ -112,7 +112,7 @@ func (c *Client) buildSubmission(mode transaction.Mode, req transaction.SubmitRe
 		strings.TrimSpace(req.Scope.CallerService) == "" {
 		return nil, fmt.Errorf("%w: scope (namespace, env, caller_service) is required", transaction.ErrInvalidArgument)
 	}
-	if strings.TrimSpace(req.RequestID) == "" {
+	if strings.TrimSpace(req.RequestId) == "" {
 		return nil, fmt.Errorf("%w: request_id is required", transaction.ErrInvalidArgument)
 	}
 	if strings.TrimSpace(req.FlowName) == "" || strings.TrimSpace(req.FlowVersion) == "" {
@@ -123,40 +123,40 @@ func (c *Client) buildSubmission(mode transaction.Mode, req transaction.SubmitRe
 	}
 
 	branches := make([]transaction.BranchSubmission, 0, len(req.Branches))
-	seenBranchIDs := make(map[string]struct{}, len(req.Branches))
+	seenBranchIds := make(map[string]struct{}, len(req.Branches))
 	for i, b := range req.Branches {
-		if strings.TrimSpace(b.BranchID) == "" {
+		if strings.TrimSpace(b.BranchId) == "" {
 			return nil, fmt.Errorf("%w: branch[%d] branch_id is required", transaction.ErrInvalidArgument, i)
 		}
-		if _, dup := seenBranchIDs[b.BranchID]; dup {
-			return nil, fmt.Errorf("%w: duplicate branch_id %q", transaction.ErrInvalidArgument, b.BranchID)
+		if _, dup := seenBranchIds[b.BranchId]; dup {
+			return nil, fmt.Errorf("%w: duplicate branch_id %q", transaction.ErrInvalidArgument, b.BranchId)
 		}
-		seenBranchIDs[b.BranchID] = struct{}{}
+		seenBranchIds[b.BranchId] = struct{}{}
 		if strings.TrimSpace(b.ParticipantService) == "" ||
 			strings.TrimSpace(b.ParticipantName) == "" ||
 			strings.TrimSpace(b.ParticipantVersion) == "" {
-			return nil, fmt.Errorf("%w: branch %q requires participant_service, participant_name, and participant_version", transaction.ErrInvalidArgument, b.BranchID)
+			return nil, fmt.Errorf("%w: branch %q requires participant_service, participant_name, and participant_version", transaction.ErrInvalidArgument, b.BranchId)
 		}
 		fwdEnv, err := c.copyPayload(b.ForwardInput)
 		if err != nil {
-			return nil, fmt.Errorf("branch %q forward_input: %w", b.BranchID, err)
+			return nil, fmt.Errorf("branch %q forward_input: %w", b.BranchId, err)
 		}
 		var confEnv *transaction.PayloadEnvelope
 		if b.ConfirmInput != nil {
 			confEnv, err = c.copyPayload(b.ConfirmInput)
 			if err != nil {
-				return nil, fmt.Errorf("branch %q confirm_input: %w", b.BranchID, err)
+				return nil, fmt.Errorf("branch %q confirm_input: %w", b.BranchId, err)
 			}
 		}
 		var revEnv *transaction.PayloadEnvelope
 		if b.ReverseInput != nil {
 			revEnv, err = c.copyPayload(b.ReverseInput)
 			if err != nil {
-				return nil, fmt.Errorf("branch %q reverse_input: %w", b.BranchID, err)
+				return nil, fmt.Errorf("branch %q reverse_input: %w", b.BranchId, err)
 			}
 		}
 		branches = append(branches, transaction.BranchSubmission{
-			BranchID:           b.BranchID,
+			BranchId:           b.BranchId,
 			Seq:                uint32(i + 1),
 			ParticipantService: b.ParticipantService,
 			ParticipantName:    b.ParticipantName,
@@ -169,39 +169,39 @@ func (c *Client) buildSubmission(mode transaction.Mode, req transaction.SubmitRe
 
 	return &transaction.Submission{
 		Scope:         req.Scope,
-		RequestID:     req.RequestID,
+		RequestId:     req.RequestId,
 		Mode:          mode,
 		FlowName:      req.FlowName,
 		FlowVersion:   req.FlowVersion,
 		DeadlineAt:    req.DeadlineAt.UTC(),
-		CorrelationID: req.CorrelationID,
+		CorrelationId: req.CorrelationId,
 		TraceParent:   req.TraceParent,
 		Branches:      branches,
 	}, nil
 }
 
-// Get 按全局事务 ID 查询当前持久状态。
-func (c *Client) Get(ctx context.Context, transactionID string) (*transaction.TransactionRecord, error) {
-	if strings.TrimSpace(transactionID) == "" {
+// Get 按全局事务 Id 查询当前持久状态。
+func (c *Client) Get(ctx context.Context, transactionId string) (*transaction.TransactionRecord, error) {
+	if strings.TrimSpace(transactionId) == "" {
 		return nil, fmt.Errorf("%w: transaction_id is required", transaction.ErrInvalidArgument)
 	}
-	return c.coordinator.Get(ctx, transaction.Lookup{TransactionID: transactionID})
+	return c.coordinator.Get(ctx, transaction.Lookup{TransactionId: transactionId})
 }
 
-// GetByRequestID 在提交响应丢失后按原请求身份查证。
-func (c *Client) GetByRequestID(ctx context.Context, scope transaction.Scope, requestID string) (*transaction.TransactionRecord, error) {
-	if strings.TrimSpace(scope.Namespace) == "" || strings.TrimSpace(scope.Env) == "" || strings.TrimSpace(scope.CallerService) == "" || strings.TrimSpace(requestID) == "" {
+// GetByRequestId 在提交响应丢失后按原请求身份查证。
+func (c *Client) GetByRequestId(ctx context.Context, scope transaction.Scope, requestId string) (*transaction.TransactionRecord, error) {
+	if strings.TrimSpace(scope.Namespace) == "" || strings.TrimSpace(scope.Env) == "" || strings.TrimSpace(scope.CallerService) == "" || strings.TrimSpace(requestId) == "" {
 		return nil, fmt.Errorf("%w: scope and request_id are required", transaction.ErrInvalidArgument)
 	}
-	return c.coordinator.Get(ctx, transaction.Lookup{Scope: scope, RequestID: requestID})
+	return c.coordinator.Get(ctx, transaction.Lookup{Scope: scope, RequestId: requestId})
 }
 
 // Cancel 请求取消；受理不等于清理已完成。
-func (c *Client) Cancel(ctx context.Context, transactionID, reason string) (*transaction.TransactionRecord, error) {
-	if strings.TrimSpace(transactionID) == "" {
+func (c *Client) Cancel(ctx context.Context, transactionId, reason string) (*transaction.TransactionRecord, error) {
+	if strings.TrimSpace(transactionId) == "" {
 		return nil, fmt.Errorf("%w: transaction_id is required", transaction.ErrInvalidArgument)
 	}
-	return c.coordinator.Cancel(ctx, transaction.Lookup{TransactionID: transactionID}, reason)
+	return c.coordinator.Cancel(ctx, transaction.Lookup{TransactionId: transactionId}, reason)
 }
 
 // List 执行有界分页查询。
@@ -210,7 +210,7 @@ func (c *Client) List(ctx context.Context, filter transaction.ListFilter) ([]*tr
 }
 
 // Wait 有界等待终态；取消上下文只停止等待，不取消已受理事务。
-func (c *Client) Wait(ctx context.Context, transactionID string, pollInterval time.Duration) (*transaction.TransactionRecord, error) {
+func (c *Client) Wait(ctx context.Context, transactionId string, pollInterval time.Duration) (*transaction.TransactionRecord, error) {
 	if pollInterval <= 0 {
 		pollInterval = c.cfg.DefaultPollWait
 	}
@@ -219,7 +219,7 @@ func (c *Client) Wait(ctx context.Context, transactionID string, pollInterval ti
 		if err := ctx.Err(); err != nil {
 			return last, err
 		}
-		record, err := c.Get(ctx, transactionID)
+		record, err := c.Get(ctx, transactionId)
 		if ctx.Err() != nil {
 			return last, ctx.Err()
 		}
