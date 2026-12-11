@@ -1,6 +1,6 @@
 # 更新记录
 
-## 未发布
+## v0.0.2
 
 - 参与方仲裁表改由 `entity.Branch` 声明，通过 `entity.Models()` 注册到 gormx；移除 SQL 迁移包及迁移版本记录，初始化由应用统一管理，不保留表结构校验 API。
 - 统一公共字段及 Codec/客户端接口的 `ID` 命名为 `Id`，例如 `TransactionId`、`TypeId()` 和 `GetByRequestId`；调用方和 Codec 实现需同步使用新名称。
