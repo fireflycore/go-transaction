@@ -1,5 +1,10 @@
 # 更新记录
 
+## v0.0.5
+
+- 将 `gormx` 升级至 `v1.1.2`，事务接口与行为保持不变。
+- 从 `gormx v1.0.10` 升级的应用请在数据层使用 `WithLoggerIgnoreFiles` 注册过滤文件。SQL 子 Span 和连接池指标改由应用分别通过 `WithSQLSpan` 和 `RegisterPoolMetrics` 启用。
+
 ## v0.0.4
 
 - 将 `gormx` 升级至 `v1.0.10`，同步其对 `go-utils v0.3.10` 的依赖。事务接口与行为保持不变。
