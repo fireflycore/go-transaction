@@ -99,11 +99,11 @@ type BranchRecord struct {
 // 写路径必须在活跃 gormx 根事务上下文内调用，由 gormx 唯一提交或回滚。
 type BranchStore interface {
 	// EnsureAndLockInTx 先通过唯一插入/冲突路径建立仲裁对象，再行锁返回当前行状态。
-	EnsureAndLockInTx(txCtx context.Context, txMgr tx.DBProvider, key BranchKey, mode transaction.Mode, version string, now time.Time) (*BranchRecord, error)
+	EnsureAndLockInTx(txCtx context.Context, tx tx.DBProvider, key BranchKey, mode transaction.Mode, version string, now time.Time) (*BranchRecord, error)
 	// SaveInTx 在同一活跃根事务内更新已锁定的仲裁行。
-	SaveInTx(txCtx context.Context, txMgr tx.DBProvider, rec *BranchRecord) error
+	SaveInTx(txCtx context.Context, tx tx.DBProvider, rec *BranchRecord) error
 	// GetReadOnly 只读查询已提交本地分支状态（供 GetBranch 查证，不创建行，不补造成功）。
-	GetReadOnly(ctx context.Context, txMgr tx.DBProvider, key BranchKey) (*BranchRecord, bool, error)
+	GetReadOnly(ctx context.Context, tx tx.DBProvider, key BranchKey) (*BranchRecord, bool, error)
 }
 
 // BranchKey 是参与方本地仲裁的唯一复合键 (transaction_id, participant_name, branch_id)。
@@ -205,13 +205,13 @@ func NewPGStore() *PGStore { return &PGStore{} }
 
 func (s *PGStore) EnsureAndLockInTx(
 	txCtx context.Context,
-	txMgr tx.DBProvider,
+	tx tx.DBProvider,
 	key BranchKey,
 	mode transaction.Mode,
 	version string,
 	now time.Time,
 ) (*BranchRecord, error) {
-	txDB, err := txMgr.TxDB(txCtx)
+	txDB, err := tx.TxDB(txCtx)
 	if err != nil {
 		return nil, err
 	}
@@ -247,8 +247,8 @@ func (s *PGStore) EnsureAndLockInTx(
 	return branchRecordFromModel(locked), nil
 }
 
-func (s *PGStore) SaveInTx(txCtx context.Context, txMgr tx.DBProvider, rec *BranchRecord) error {
-	txDB, err := txMgr.TxDB(txCtx)
+func (s *PGStore) SaveInTx(txCtx context.Context, tx tx.DBProvider, rec *BranchRecord) error {
+	txDB, err := tx.TxDB(txCtx)
 	if err != nil {
 		return err
 	}
@@ -259,8 +259,8 @@ func (s *PGStore) SaveInTx(txCtx context.Context, txMgr tx.DBProvider, rec *Bran
 	return nil
 }
 
-func (s *PGStore) GetReadOnly(ctx context.Context, txMgr tx.DBProvider, key BranchKey) (*BranchRecord, bool, error) {
-	db, err := txMgr.DB(ctx)
+func (s *PGStore) GetReadOnly(ctx context.Context, tx tx.DBProvider, key BranchKey) (*BranchRecord, bool, error) {
+	db, err := tx.DB(ctx)
 	if err != nil {
 		return nil, false, err
 	}

@@ -238,11 +238,11 @@ func (s *Executor) GetBranch(ctx context.Context, req *transaction.GetBranchRequ
 		strings.TrimSpace(req.BranchId) == "" {
 		return nil, transaction.ErrInvalidArgument
 	}
-	txMgr, ok := s.registry.TransactionManagerFor(req.ParticipantName)
+	tx, ok := s.registry.TransactionManagerFor(req.ParticipantName)
 	if !ok {
 		return nil, fmt.Errorf("%w: participant %q", transaction.ErrUnregisteredHandler, req.ParticipantName)
 	}
-	rec, found, err := s.store.GetReadOnly(ctx, txMgr, BranchKey{
+	rec, found, err := s.store.GetReadOnly(ctx, tx, BranchKey{
 		TransactionId:   req.TransactionId,
 		ParticipantName: req.ParticipantName,
 		BranchId:        req.BranchId,

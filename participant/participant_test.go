@@ -79,7 +79,7 @@ func (emptyRows) Columns() []string         { return []string{"ok"} }
 func (emptyRows) Close() error              { return nil }
 func (emptyRows) Next([]driver.Value) error { return io.EOF }
 
-func newStubTxMgr(t *testing.T) (*tx.Manager, *stubDBState) {
+func newStubTx(t *testing.T) (*tx.Manager, *stubDBState) {
 	t.Helper()
 	st := &stubDBState{}
 	sqlDB := sql.OpenDB(&stubConnector{state: st})
@@ -136,8 +136,8 @@ func cloneBranchRecord(r *participant.BranchRecord) *participant.BranchRecord {
 	return &cp
 }
 
-func (m *memBranchStore) EnsureAndLockInTx(txCtx context.Context, txMgr tx.DBProvider, key participant.BranchKey, mode transaction.Mode, version string, now time.Time) (*participant.BranchRecord, error) {
-	if _, err := txMgr.TxDB(txCtx); err != nil {
+func (m *memBranchStore) EnsureAndLockInTx(txCtx context.Context, provider tx.DBProvider, key participant.BranchKey, mode transaction.Mode, version string, now time.Time) (*participant.BranchRecord, error) {
+	if _, err := provider.TxDB(txCtx); err != nil {
 		return nil, err
 	}
 	kl := m.keyLock(key)
@@ -162,8 +162,8 @@ func (m *memBranchStore) EnsureAndLockInTx(txCtx context.Context, txMgr tx.DBPro
 	return cp, nil
 }
 
-func (m *memBranchStore) SaveInTx(txCtx context.Context, txMgr tx.DBProvider, rec *participant.BranchRecord) error {
-	if _, err := txMgr.TxDB(txCtx); err != nil {
+func (m *memBranchStore) SaveInTx(txCtx context.Context, provider tx.DBProvider, rec *participant.BranchRecord) error {
+	if _, err := provider.TxDB(txCtx); err != nil {
 		return err
 	}
 	// Commit visibility only after root tx commits!
@@ -173,7 +173,7 @@ func (m *memBranchStore) SaveInTx(txCtx context.Context, txMgr tx.DBProvider, re
 		BranchId:        rec.BranchId,
 	}
 	snapshot := cloneBranchRecord(rec)
-	if sp, ok := txMgr.(tx.SavePointManage); ok {
+	if sp, ok := provider.(tx.SavePointManage); ok {
 		return sp.RegisterAfterCommit(txCtx, func(context.Context) {
 			m.mu.Lock()
 			m.rows[key] = snapshot
@@ -186,8 +186,8 @@ func (m *memBranchStore) SaveInTx(txCtx context.Context, txMgr tx.DBProvider, re
 	return nil
 }
 
-func (m *memBranchStore) GetReadOnly(ctx context.Context, txMgr tx.DBProvider, key participant.BranchKey) (*participant.BranchRecord, bool, error) {
-	if _, err := txMgr.DB(ctx); err != nil {
+func (m *memBranchStore) GetReadOnly(ctx context.Context, provider tx.DBProvider, key participant.BranchKey) (*participant.BranchRecord, bool, error) {
+	if _, err := provider.DB(ctx); err != nil {
 		return nil, false, err
 	}
 	m.mu.Lock()
@@ -209,7 +209,7 @@ func packVal(t *testing.T, s string) *transaction.PayloadEnvelope {
 }
 
 func TestRegistrationValidationRejectsMissingPhasesAndDuplicates(t *testing.T) {
-	mgr, _ := newStubTxMgr(t)
+	mgr, _ := newStubTx(t)
 	noop := func(context.Context, transaction.BranchContext, any) (transaction.BranchHandlerResult, error) {
 		return transaction.BranchHandlerResult{}, nil
 	}
@@ -262,8 +262,8 @@ func TestRegistrationValidationRejectsMissingPhasesAndDuplicates(t *testing.T) {
 }
 
 func TestRegistryVersionsShareDatabaseAndLookupIsImmutable(t *testing.T) {
-	manager, _ := newStubTxMgr(t)
-	otherDatabase, _ := newStubTxMgr(t)
+	manager, _ := newStubTx(t)
+	otherDatabase, _ := newStubTx(t)
 	root, err := manager.DB(context.Background())
 	if err != nil {
 		t.Fatal(err)
@@ -309,7 +309,7 @@ func TestRegistryVersionsShareDatabaseAndLookupIsImmutable(t *testing.T) {
 }
 
 func TestParticipantArbitrationMatrix(t *testing.T) {
-	mgr, dbState := newStubTxMgr(t)
+	mgr, dbState := newStubTx(t)
 	store := newMemBranchStore()
 	spec := transaction.PayloadSpec{
 		Codec:         stringCodec{},
